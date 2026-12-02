@@ -201,10 +201,10 @@ python train.py --vision_backbone convnext_base --dummy --epochs 2
 If you use this repository or datasets, please cite:
 
 ```bibtex
-@article{2024bird,
-  title={BIRD: Brain-Initiated Person Re-identification},
-  author={Jiang, Fanzhi and Yang, Shangming and Zhang, J. and Jones, Mark W. and Xie, Xianghua and Niu, X.},
-  journal={arXiv preprint arXiv:2408.00296},
+@unpublished{jiang2026bird,
+  title={{BIRD}: Brain-Initiated Person Re-identification},
+  author={Jiang, Fanzhi and Yang, Su and Zhang, Jiaxiang and Jones, Mark W. and Xie, Xianghua and Niu, Xuan},
+  note={Manuscript under review},
   year={2026}
 }
 ```
