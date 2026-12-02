@@ -1,0 +1,70 @@
+# Default configuration for BIRD
+
+seeds: [42, 43, 44, 45, 46]
+device: cuda
+
+data:
+  dataset: cuhk_pedes_eeg      # cuhk_pedes_eeg | rstpreid_eeg | icfg_pedes_eeg
+  data_root: /path/to/Brain-CMPR/CUHK-PEDES-EEG
+  protocol: intra              # intra (7:2:1 ID-disjoint) | loso (Leave-One-Subject-Out)
+  subject: S1                  # Target subject (intra) or held-out subject (loso): S1 | S2 | S3
+  all_subjects: [S1, S2, S3]
+  split_ratios: [0.7, 0.2, 0.1]
+  image_size: 224
+  eeg_feat_dim: 768            # Stage-1 Xformer output dimension d_e = 768
+  num_workers: 4
+  # Stochastic EEG augmentation A_b
+  eeg_noise_std: 0.01
+  eeg_scale_range: [0.9, 1.1]
+  eeg_max_shift: 5
+  # Stochastic Image augmentation A_v
+  img_flip_prob: 0.5
+
+preprocessing:
+  sfreq: 500.0
+  trial_duration_sec: 10.0     # 0-1s fixation, 1-9s stimulus, 9-10s blank ISI
+  band: full                   # full (1-100Hz) | delta | theta | alpha | beta | gamma_low | gamma_high | gamma_all
+  notch_freq: 50.0             # UK mains interference
+  region: all                  # all | frontal | central | parietal | occipital | temporal
+  stability_top_ratio: 0.8     # Stratified training-fold channel stability retention
+  pca_variance: 0.99           # 99% cumulative variance PCA (train-only)
+  frontend: xformer            # xformer | stft | cwt | dwt
+  xformer_layers: 4
+  xformer_heads: 8
+  xformer_d_model: 128
+
+model:
+  vision_backbone: hybrid_vit  # hybrid_vit (default) or any of the 24 supported vision encoders
+  use_timm_maxvit: false       # Set true to load ImageNet-pretrained timm maxvit_tiny_tf_224
+  pretrained: true
+  embed_dim: 512               # Shared latent dimension d_z = 512 (joint = 1024)
+  eeg_hidden_dim: 256
+  eeg_dropout: 0.3
+  eeg_mha_heads: 8
+  joint_num_heads: 8
+  mine_hidden_dim: 128         # 2-layer 128-hidden ReLU MINE critic
+
+loss:
+  ablation: full               # full | identity_only | wo_identity | wo_triplet | wo_contrastive | wo_mine
+  lambda_id: 0.4
+  lambda_tri_init: 0.0
+  lambda_tri_step: 0.01        # Linear annealing: min(0.5, 0.01 * epoch)
+  lambda_tri_max: 0.5
+  lambda_con: 0.1
+  lambda_mi: 0.1
+  margin: 0.5                  # Triplet and contrastive margin m = 0.5
+
+train:
+  optimizer: adam
+  lr: 1.0e-4                   # Encoder and MINE critic learning rate
+  mine_lr: 1.0e-4
+  weight_decay: 1.0e-5
+  batch_size: 32
+  epochs: 50
+  scheduler_factor: 0.5        # ReduceLROnPlateau
+  scheduler_patience: 5
+  early_stop_patience: 12
+
+eval:
+  batch_size: 64
+  ranks: [1, 5, 10]
