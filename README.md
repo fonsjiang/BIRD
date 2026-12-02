@@ -37,10 +37,10 @@
 
 ## 📈 Key Features
 
-* 🎧 Leakage-free two-tier EEG conditioning (1–100 Hz / 7 sub-bands FIR, 50 Hz notch, training-fold stability selection $\rho_c$, Z-score, 99% PCA) + 4-layer / 8-head Stage-1 `Xformer`
-* 🪤 Attention-enhanced brain encoder (`EEGXFormer`: `768 -> 256 -> 512 -> MHA -> 512`)
-* 📊 11-layer MaxViT-inspired `HybridViT` visual encoder (`MBConv-SE + BSA + GSA`) and full 24-backbone vision registry
-* 🧰 Alternating **MINE** mutual information regularisation ($\mathcal{L}_{\mathrm{BIRD}} = 0.4\mathcal{L}_{\mathrm{id}} + \lambda_{\mathrm{tri}}(e)\mathcal{L}_{\mathrm{tri}} + 0.1\mathcal{L}_{\mathrm{con}} + 0.1\mathcal{R}_{\mathrm{MI}}$)
+* 🎧 Leakage-free two-tier EEG conditioning (FIR band-pass, notch filtering, training-fold stability selection $\rho_c$, Z-score normalisation, PCA) + Stage-1 `Xformer`
+* 🪤 Attention-enhanced brain encoder (`EEGXFormer`)
+* 📊 MaxViT-inspired `HybridViT` visual encoder (`MBConv-SE + BSA + GSA`) and full 24-backbone vision registry
+* 🧰 Alternating **MINE** mutual information regularisation ($\mathcal{L}_{\mathrm{BIRD}} = \lambda_{\mathrm{id}}\mathcal{L}_{\mathrm{id}} + \lambda_{\mathrm{tri}}\mathcal{L}_{\mathrm{tri}} + \lambda_{\mathrm{con}}\mathcal{L}_{\mathrm{con}} + \lambda_{\mathrm{MI}}\mathcal{R}_{\mathrm{MI}}$)
 * 🧠 Fine-grained intra-subject and zero-shot leave-one-subject-out (LOSO) EEG-to-image person retrieval
 
 ---
@@ -60,19 +60,19 @@ BIRD/
 │   └── brain_cmpr.py             # Intra-subject (7:2:1 ID-disjoint), LOSO, augmentations & Dummy
 ├── losses/
 │   ├── __init__.py
-│   └── bird_losses.py            # Identity CE, Triplet (m=0.5, annealed), Contrastive, MINE loss
+│   └── bird_losses.py            # Identity CE, Triplet, Contrastive, and MINE losses
 ├── models/
 │   ├── __init__.py
 │   ├── bird.py                   # Full dual-stream BIRD model with test-time inference API
-│   ├── eeg_xformer.py            # 4-stage EEGXFormer brain encoder (768 -> 512)
+│   ├── eeg_xformer.py            # Attention-enhanced EEGXFormer brain encoder
 │   ├── hybrid_vit.py             # Standalone MaxViT-inspired HybridViT (MBConv-SE + BSA + GSA)
 │   ├── joint_module.py           # Training-only 2-token self + bidirectional cross-attention
-│   ├── mine.py                   # 2-layer 128-h ReLU Donsker-Varadhan MINE critic D_phi
+│   ├── mine.py                   # Donsker-Varadhan MINE critic D_phi
 │   └── vision_registry.py        # Registry of 24 vision encoders (ViTs, CNNs, ConvNeXt, HybridViT)
 ├── preprocessing/
 │   ├── __init__.py
 │   ├── eeg_pipeline.py           # Tier-1 (FIR/notch/artefact/lobe/band) & Tier-2 (stability/PCA)
-│   └── stage1_frontends.py       # Xformer (4L/8H), STFT, CWT, DWT Stage-1 extractors
+│   └── stage1_frontends.py       # Xformer, STFT, CWT, DWT Stage-1 extractors
 ├── utils/
 │   ├── __init__.py
 │   └── metrics.py                # Multi-positive Rank@1/5/10, mAP, 5-seed Macro-Avg & t-test
@@ -146,22 +146,6 @@ python train.py --vision_backbone convnext_base --dummy --epochs 2
 
 ---
 
-## ⚙️ Default Hyperparameters
-
-| Parameter | Value |
-| :--- | :--- |
-| Stage-1 EEG Front-End | 4-layer, 8-head `Xformer` ($d_e = 768$) |
-| Brain / Visual Encoders | `EEGXFormer` ($768 \to 512$) / 11-layer `HybridViT` (30M, BSA+GSA) |
-| Shared Embedding / Joint Dim | `512` ($\ell_2$-normalised) / `1024` (training-only classifier) |
-| Loss Weights | $\lambda_{\mathrm{id}}=0.4$, $\lambda_{\mathrm{tri}}(e)=\min(0.5, 0.01e)$, $\lambda_{\mathrm{con}}=0.1$, $\lambda_{\mathrm{MI}}=0.1$ |
-| Triplet & Contrastive Margin | `m = 0.5` |
-| MINE Critic ($D_\phi$) | 2-layer MLP (`128` hidden units, ReLU) |
-| Optimiser & Scheduler | Adam (`lr = 1e-4` enc. & MINE), `ReduceLROnPlateau` (`factor=0.5, patience=5`) |
-| Batch Size / Epochs / Seeds | `32` / `50` / `5` seeds |
-| Split Protocols | 7:2:1 ID-disjoint Intra-subject & Leave-One-Subject-Out (LOSO) |
-
----
-
 ## 📹 Quantitative analysis of different brain regions
 
 <p align="center">
@@ -208,16 +192,6 @@ If you use this repository or datasets, please cite:
   year={2026}
 }
 ```
-
----
-
-## 📢 Stay Updated
-
-* ✨ [Project Page](https://github.com/fonsjiang/BIRD/)
-* 📲 [Twitter Updates](https://twitter.com/BIRD/)
-* 🌐 [Lab Website](http://xxxxx.ac.uk)
-
-Feel free to open an issue or discussion if you have questions.
 
 ---
 
